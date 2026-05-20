@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-pop Thumbnail Engine</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #11151d;
+      --panel-2: #171d27;
+      --field: #0c1118;
+      --line: #2a3442;
+      --text: #f7f8fb;
+      --muted: #9aa7b8;
+      --soft: #dce3ed;
+      --pink: #ff4f9a;
+      --cyan: #31d4ff;
+      --yellow: #ffd166;
+      --green: #42d69d;
+      --danger: #ff7979;
+      --radius: 8px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --shadow: 0 20px 70px rgba(0, 0, 0, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(255, 79, 154, 0.13), transparent 28%),
+        linear-gradient(225deg, rgba(49, 212, 255, 0.12), transparent 26%),
+        linear-gradient(180deg, #111722 0, var(--bg) 390px);
+      color: var(--text);
+      font-family: var(--font);
+      letter-spacing: 0;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #202938;
+      color: var(--text);
+      padding: 0 14px;
+      cursor: pointer;
+      font-weight: 750;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    button:hover { border-color: #4a5a70; background: #283345; }
+    button:active { transform: translateY(1px); }
+    button.primary { border-color: rgba(255, 79, 154, 0.7); background: linear-gradient(90deg, #ff4f9a, #ff8a4d); color: #13070d; }
+    button.secondary { border-color: rgba(49, 212, 255, 0.55); color: #d9f8ff; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--field);
+      color: var(--text);
+      min-height: 42px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 136px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(49, 212, 255, 0.13);
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .app {
+      width: min(1480px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(17, 21, 29, 0.94);
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(30px, 4vw, 54px); line-height: 0.96; }
+    .subtitle { margin-top: 8px; color: var(--muted); max-width: 780px; line-height: 1.45; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--soft);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--yellow);
+      box-shadow: 0 0 20px rgba(255, 209, 102, 0.45);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.88fr) minmax(520px, 1.12fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(17, 21, 29, 0.96);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .section h2 {
+      font-size: 13px;
+      color: var(--soft);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .upload {
+      position: relative;
+      min-height: 150px;
+      border: 1px dashed #405065;
+      border-radius: var(--radius);
+      background: #0d121a;
+      overflow: hidden;
+    }
+
+    .upload input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .upload-content {
+      min-height: 150px;
+      padding: 12px;
+      display: grid;
+      align-content: end;
+      gap: 5px;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .upload-content::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.76));
+      pointer-events: none;
+    }
+
+    .upload strong, .upload span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .upload strong { font-size: 14px; }
+    .upload span { color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #151c27;
+      color: var(--soft);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    .chip input { width: 16px; min-height: 16px; accent-color: var(--pink); }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .outputs {
+      display: grid;
+      gap: 14px;
+    }
+
+    .output-block {
+      display: grid;
+      gap: 9px;
+    }
+
+    .output-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .output-title h3 {
+      font-size: 13px;
+      color: var(--soft);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .copy {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      color: #d9f8ff;
+    }
+
+    .output {
+      width: 100%;
+      min-height: 116px;
+      white-space: pre-wrap;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #0b1017;
+      padding: 13px;
+      color: #e9eef6;
+      line-height: 1.48;
+      font-size: 13px;
+      overflow: auto;
+    }
+
+    .output.prompt { min-height: 190px; }
+    .output.negative { border-color: rgba(255, 121, 121, 0.35); }
+
+    .rule-list {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .rule-list span::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 8px;
+      border-radius: 99px;
+      background: var(--green);
+    }
+
+    .toast {
+      min-height: 20px;
+      color: var(--yellow);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1060px) {
+      .workspace, .topbar { grid-template-columns: 1fr; }
+      .status { white-space: normal; }
+    }
+
+    @media (max-width: 700px) {
+      .app { width: min(100% - 16px, 1480px); padding: 8px 0; }
+      .grid-2, .upload-grid, .option-row { grid-template-columns: 1fr; }
+      .topbar, .section { padding: 14px; }
+      h1 { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>K-pop Thumbnail Engine</h1>
+        <p class="subtitle">Generate structured creative briefs and image prompts for YouTube dance cover thumbnails from your uploaded photo references and approved text controls.</p>
+      </div>
+      <div class="status" aria-live="polite"><span class="dot"></span><span id="modeStatus">Backend key stays private</span></div>
+    </header>
+
+    <div class="workspace">
+      <form id="engineForm" class="panel">
+        <section class="section">
+          <div class="section-head"><h2>Project Info</h2></div>
+          <div class="grid-2">
+            <label>Song title
+              <input id="songTitle" name="songTitle" placeholder="Example: Supernova" required />
+            </label>
+            <label>Artist or source label
+              <input id="artist" name="artist" placeholder="Example: aespa" />
+            </label>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Asset Uploads</h2></div>
+          <div class="upload-grid">
+            <label class="upload" aria-label="Upload group photo">
+              <input type="file" id="groupPhoto" accept="image/*" />
+              <span class="upload-content" id="groupPreview">
+                <strong>Group photo</strong>
+                <span>Required supporting dance image</span>
+              </span>
+            </label>
+            <label class="upload" aria-label="Upload hero portrait">
+              <input type="file" id="heroPortrait" accept="image/*" />
+              <span class="upload-content" id="heroPreview">
+                <strong>Hero portrait</strong>
+                <span>Required main subject image</span>
+              </span>
+            </label>
+            <label class="upload" aria-label="Upload logo">
+              <input type="file" id="logo" accept="image/*" />
+              <span class="upload-content" id="logoPreview">
+                <strong>Logo</strong>
+                <span>Optional corner branding</span>
+              </span>
+            </label>
+            <label class="upload" aria-label="Upload typography reference">
+              <input type="file" id="styleRef" accept="image/*" />
+              <span class="upload-content" id="stylePreview">
+                <strong>Typography/style reference</strong>
+                <span>Optional visual direction</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Text Controls</h2></div>
+          <div class="chips" role="group" aria-label="Supporting label text">
+            <label class="chip"><input type="checkbox" name="labels" value="DANCE COVER" checked />DANCE COVER</label>
+            <label class="chip"><input type="checkbox" name="labels" value="KPOP IN PUBLIC" />KPOP IN PUBLIC</label>
+            <label class="chip"><input type="checkbox" name="labels" value="FULL COVER" />FULL COVER</label>
+            <label class="chip"><input type="checkbox" name="labels" value="MIRRORED" />MIRRORED</label>
+            <label class="chip"><input type="checkbox" name="labels" value="4K" />4K</label>
+          </div>
+          <label>Custom approved label
+            <input id="customLabel" name="customLabel" placeholder="Only if it should appear in the thumbnail" />
+          </label>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Composition Controls</h2></div>
+          <div class="option-row">
+            <label>Hero position
+              <select id="heroPosition" name="heroPosition">
+                <option>right third</option>
+                <option>left third</option>
+                <option>center foreground</option>
+                <option>right half</option>
+              </select>
+            </label>
+            <label>Title zone
+              <select id="titleZone" name="titleZone">
+                <option>left third</option>
+                <option>right third</option>
+                <option>top band</option>
+                <option>bottom band</option>
+              </select>
+            </label>
+          </div>
+          <div class="option-row">
+            <label>Group placement
+              <select id="groupPlacement" name="groupPlacement">
+                <option>wide background layer</option>
+                <option>lower strip with depth blur</option>
+                <option>center stage behind hero</option>
+                <option>diagonal collage layer</option>
+              </select>
+            </label>
+            <label>Border style
+              <select id="borderStyle" name="borderStyle">
+                <option>clean high-contrast</option>
+                <option>hot pink outer glow</option>
+                <option>cyan and white stroke</option>
+                <option>thin black and yellow frame</option>
+              </select>
+            </label>
+          </div>
+          <label class="chip"><input type="checkbox" id="includeBorder" checked />Include border by default</label>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Style Controls</h2></div>
+          <div class="grid-2">
+            <label>Mood
+              <select id="mood" name="mood">
+                <option>premium performance pop</option>
+                <option>high-energy street stage</option>
+                <option>glossy music-show editorial</option>
+                <option>bold fan-cam poster</option>
+              </select>
+            </label>
+            <label>Typography
+              <select id="typeStyle" name="typeStyle">
+                <option>bold condensed headline</option>
+                <option>wide block letters</option>
+                <option>italic impact title</option>
+                <option>stacked poster type</option>
+              </select>
+            </label>
+          </div>
+          <label>Color palette
+            <input id="colorPalette" name="colorPalette" value="black, white, hot pink, cyan, and signal yellow accents" />
+          </label>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Cleanup Controls</h2></div>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="cleanup" value="background clutter" checked />Background clutter</label>
+            <label class="chip"><input type="checkbox" name="cleanup" value="awkward wall marks" checked />Wall marks</label>
+            <label class="chip"><input type="checkbox" name="cleanup" value="stray bystanders" checked />Bystanders</label>
+            <label class="chip"><input type="checkbox" name="cleanup" value="messy floor lines" checked />Floor lines</label>
+            <label class="chip"><input type="checkbox" name="cleanup" value="text artifacts" checked />Text artifacts</label>
+          </div>
+          <div class="rule-list">
+            <span>Only approved text can appear.</span>
+            <span>KPOP IN PUBLIC is excluded unless selected.</span>
+            <span>Title readability and hero prominence are always protected.</span>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="actions">
+            <button class="primary" type="submit">Generate Prompt Package</button>
+            <button class="secondary" type="button" id="resetBtn">Reset</button>
+            <span class="toast" id="toast" aria-live="polite"></span>
+          </div>
+          <p class="note">Uploads are used as local visual references in the prompt wording. The browser never receives or stores your OpenAI API key.</p>
+        </section>
+      </form>
+
+      <section class="panel">
+        <div class="section">
+          <div class="section-head">
+            <h2>Generated Prompt Output</h2>
+            <button class="copy" type="button" data-copy-all>Copy All</button>
+          </div>
+          <div class="outputs">
+            <article class="output-block">
+              <div class="output-title"><h3>Clean Creative Brief</h3><button class="copy" type="button" data-copy="creativeBrief">Copy</button></div>
+              <div class="output" id="creativeBrief"></div>
+            </article>
+            <article class="output-block">
+              <div class="output-title"><h3>Composition Map</h3><button class="copy" type="button" data-copy="compositionMap">Copy</button></div>
+              <div class="output" id="compositionMap"></div>
+            </article>
+            <article class="output-block">
+              <div class="output-title"><h3>Image Generation Prompt</h3><button class="copy" type="button" data-copy="imagePrompt">Copy</button></div>
+              <div class="output prompt" id="imagePrompt"></div>
+            </article>
+            <article class="output-block">
+              <div class="output-title"><h3>Negative Prompt / Forbidden Text</h3><button class="copy" type="button" data-copy="negativePrompt">Copy</button></div>
+              <div class="output negative" id="negativePrompt"></div>
+            </article>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-head"><h2>Revision Prompt Output</h2><button class="copy" type="button" data-copy="revisionPrompt">Copy</button></div>
+          <div class="output" id="revisionPrompt"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("engineForm");
+    const toast = document.getElementById("toast");
+    const modeStatus = document.getElementById("modeStatus");
+    const outputIds = ["creativeBrief", "compositionMap", "imagePrompt", "negativePrompt", "revisionPrompt"];
+
+    const sampleOutput = {
+      creativeBrief: "Enter a song title, upload your group photo and hero portrait, then generate the prompt package.",
+      compositionMap: "Your 16:9 layout map will appear here.",
+      imagePrompt: "Your final image generation prompt will appear here.",
+      negativePrompt: "Forbidden text and cleanup constraints will appear here.",
+      revisionPrompt: "Your reusable revision prompt will appear here."
+    };
+
+    let currentOutput = sampleOutput;
+    renderOutput(sampleOutput);
+
+    [
+      ["groupPhoto", "groupPreview", "Group photo"],
+      ["heroPortrait", "heroPreview", "Hero portrait"],
+      ["logo", "logoPreview", "Logo"],
+      ["styleRef", "stylePreview", "Typography/style reference"]
+    ].forEach(([inputId, previewId, label]) => {
+      document.getElementById(inputId).addEventListener("change", event => {
+        const file = event.target.files[0];
+        const preview = document.getElementById(previewId);
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        preview.style.backgroundImage = `url("${url}")`;
+        preview.innerHTML = `<strong>${escapeHtml(label)}</strong><span>${escapeHtml(file.name)}</span>`;
+      });
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      toast.textContent = "";
+
+      if (!document.getElementById("groupPhoto").files[0] || !document.getElementById("heroPortrait").files[0]) {
+        toast.textContent = "Upload both required photos before generating.";
+        return;
+      }
+
+      const submit = form.querySelector("button[type='submit']");
+      submit.disabled = true;
+      submit.textContent = "Generating...";
+
+      try {
+        const response = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectForm())
+        });
+
+        if (!response.ok) throw new Error("Generation request failed.");
+        const data = await response.json();
+        currentOutput = data.output;
+        renderOutput(currentOutput);
+        modeStatus.textContent = data.mode === "ai" ? "AI enhanced from backend" : "Rule-based local output";
+        toast.textContent = data.warning || "Prompt package ready.";
+      } catch (error) {
+        toast.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Generate Prompt Package";
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      form.reset();
+      document.getElementById("includeBorder").checked = true;
+      document.querySelector("input[name='labels'][value='DANCE COVER']").checked = true;
+      document.getElementById("colorPalette").value = "black, white, hot pink, cyan, and signal yellow accents";
+      for (const id of ["groupPreview", "heroPreview", "logoPreview", "stylePreview"]) {
+        document.getElementById(id).style.backgroundImage = "";
+      }
+      document.getElementById("groupPreview").innerHTML = "<strong>Group photo</strong><span>Required supporting dance image</span>";
+      document.getElementById("heroPreview").innerHTML = "<strong>Hero portrait</strong><span>Required main subject image</span>";
+      document.getElementById("logoPreview").innerHTML = "<strong>Logo</strong><span>Optional corner branding</span>";
+      document.getElementById("stylePreview").innerHTML = "<strong>Typography/style reference</strong><span>Optional visual direction</span>";
+      currentOutput = sampleOutput;
+      renderOutput(sampleOutput);
+      toast.textContent = "Reset complete.";
+    });
+
+    document.addEventListener("click", event => {
+      const copyId = event.target.dataset.copy;
+      if (copyId) copyText(currentOutput[copyId] || "");
+      if (event.target.matches("[data-copy-all]")) {
+        copyText(outputIds.map(id => `${titleFromId(id)}\n${currentOutput[id] || ""}`).join("\n\n"));
+      }
+    });
+
+    function collectForm() {
+      return {
+        songTitle: document.getElementById("songTitle").value,
+        artist: document.getElementById("artist").value,
+        labels: [...document.querySelectorAll("input[name='labels']:checked")].map(input => input.value),
+        customLabel: document.getElementById("customLabel").value,
+        heroPosition: document.getElementById("heroPosition").value,
+        titleZone: document.getElementById("titleZone").value,
+        groupPlacement: document.getElementById("groupPlacement").value,
+        borderStyle: document.getElementById("borderStyle").value,
+        includeBorder: document.getElementById("includeBorder").checked,
+        mood: document.getElementById("mood").value,
+        typeStyle: document.getElementById("typeStyle").value,
+        colorPalette: document.getElementById("colorPalette").value,
+        cleanup: [...document.querySelectorAll("input[name='cleanup']:checked")].map(input => input.value),
+        hasLogo: Boolean(document.getElementById("logo").files[0]),
+        hasStyleRef: Boolean(document.getElementById("styleRef").files[0])
+      };
+    }
+
+    function renderOutput(output) {
+      for (const id of outputIds) {
+        document.getElementById(id).textContent = output[id] || "";
+      }
+    }
+
+    async function copyText(text) {
+      await navigator.clipboard.writeText(text);
+      toast.textContent = "Copied.";
+    }
+
+    function titleFromId(id) {
+      return id.replace(/([A-Z])/g, " $1").replace(/^./, char => char.toUpperCase());
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+  </script>
+</body>
+</html>

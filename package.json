@@ -1,0 +1,14 @@
+{
+  "name": "k-pop-thumbnail-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Single-page AI wrapper for YouTube K-pop dance cover thumbnail prompts.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
